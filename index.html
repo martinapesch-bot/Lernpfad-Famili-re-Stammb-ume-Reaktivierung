@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stammbaum-Detektive – Lernpfad Humangenetik</title>
+<style>
+:root{--bg:#e9f0f2;--ink:#10262e;--card:#fff;--line:#b9cbd1;--acc:#0b6e7f;--hot:#d64541;--ok:#1f8a4c;--warn:#b7791f;--soft:#f2f7f8}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1b20;--ink:#e6f0f2;--card:#16282f;--line:#2f4a54;--acc:#4cc3d6;--hot:#ef6b66;--ok:#4cc27f;--warn:#e0a94a;--soft:#1b323a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Georgia,"Times New Roman",serif}
+header{background:var(--ink);color:var(--bg);padding:18px 20px}
+header h1{margin:0;font:700 1.35rem/1.2 "Trebuchet MS",Verdana,sans-serif}
+header p{margin:3px 0 0;opacity:.8;font-size:.9rem}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{font:600 .85rem "Trebuchet MS",sans-serif;border:2px solid var(--line);background:var(--soft);color:var(--ink);border-radius:20px;padding:6px 12px;cursor:pointer}
+nav button.cur{border-color:var(--acc);background:var(--acc);color:#fff}
+nav button.done:before{content:"✓ ";color:var(--ok)}
+nav button.cur.done:before{color:#fff}
+main{max-width:900px;margin:auto;padding:20px}
+h2{font:700 1.5rem "Trebuchet MS",sans-serif;margin:.2em 0 .5em}
+h3{font:700 1.05rem "Trebuchet MS",sans-serif;margin:1.1em 0 .35em}
+.story{border-left:5px solid var(--acc);background:var(--card);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.info{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:14px 0}
+.task{background:var(--card);border:2px solid var(--acc);border-radius:10px;padding:14px 16px;margin:18px 0}
+.task>h3:first-child{margin-top:0;color:var(--acc)}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:7px 0}
+.beleg{border-left:6px solid var(--ok)}
+.hinw{border-left:6px solid var(--warn)}
+button.b,.opt{font:600 .95rem "Trebuchet MS",sans-serif;border:2px solid var(--acc);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 14px;cursor:pointer;margin:3px 4px 3px 0}
+button.b.main{background:var(--acc);color:#fff}
+.opt.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.no{background:var(--hot);border-color:var(--hot);color:#fff}
+select,input[type="text"]{font:inherit;font-size:.9rem;padding:6px;border-radius:6px;border:2px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+.fb{margin-top:8px;font:600 .95rem "Trebuchet MS",sans-serif}
+.fb.ok{color:var(--ok)}
+.fb.no{color:var(--hot)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hyp{display:grid;gap:6px;border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0;background:var(--soft)}
+svg{max-width:100%;height:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+svg text{fill:var(--ink);font:12px "Trebuchet MS",sans-serif}
+.pun{border-collapse:collapse;margin:8px 0;font:600 1rem "Trebuchet MS",sans-serif}
+.pun td{border:2px solid var(--line);padding:8px 16px;text-align:center}
+.next{margin-top:24px;display:flex;justify-content:space-between}
+.karyo-wrap{overflow-x:auto}
+.karyo{min-width:540px;width:100%}
+.caption{font:italic .9rem "Trebuchet MS",sans-serif;margin-top:6px}
+.checklist label{display:block;margin:9px 0}
+.square-grid{display:grid;grid-template-columns:repeat(3,minmax(90px,130px));gap:6px;margin:12px 0}
+.square-grid div{padding:7px;text-align:center}
+.square-grid select{width:100%}
+@media(max-width:600px){main{padding:12px}nav{padding:10px}.square-grid{grid-template-columns:repeat(3,minmax(75px,1fr))}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Stammbaum-Detektive</h1>
+  <p>Lernpfad Humangenetik · Familiäre Stammbaumanalyse · Biologie LK</p>
+</header>
+<nav id="nav"></nav>
+<main id="main"></main>
+
+<script>
+const TERMS=[
+  ["Parentalgeneration","Elterngeneration einer Kreuzung."],
+  ["Filialgeneration","Nachkommengeneration einer Kreuzung, zum Beispiel F1 oder F2."],
+  ["Genotyp","Allelkombination beziehungsweise genetische Ausstattung eines Lebewesens."],
+  ["Phänotyp","Beobachtbare Merkmale eines Lebewesens."],
+  ["Gen","Abschnitt der Erbinformation, der zur Ausprägung eines Merkmals beiträgt."],
+  ["Allel","Eine Variante eines Gens."],
+  ["Keimzellen","Geschlechtszellen, die Erbanlagen an die Nachkommen weitergeben."],
+  ["reinerbig / homozygot","Ein Lebewesen besitzt zwei gleiche Allele eines Gens."],
+  ["mischerbig / heterozygot","Ein Lebewesen besitzt zwei verschiedene Allele eines Gens."],
+  ["dominant","Ein Allel, das sich bei Mischerbigkeit im Phänotyp zeigt."],
+  ["rezessiv","Ein Allel, das sich bei Mischerbigkeit meist nicht im Phänotyp zeigt."],
+  ["intermediär","Bei Mischerbigkeit entsteht eine Zwischenform der Merkmalsausprägung."],
+  ["monohybrider Erbgang","Ein Erbgang, bei dem ein Merkmal betrachtet wird."],
+  ["dihybrider Erbgang","Ein Erbgang, bei dem zwei Merkmale betrachtet werden."]
+];
+
+const PED={
+  brandt:{
+    ppl:[[1,'m',0,0,100],[2,'f',0,0,180],[3,'m',1,1,50],[4,'f',0,1,150],[6,'m',0,1,230],[7,'f',1,2,150],[8,'m',0,2,230]],
+    fam:[[[1,2],[3,4]],[[4,6],[7,8]]]
+  },
+  sommer:{
+    ppl:[[1,'m',0,0,100],[2,'f',0,0,180],[3,'m',1,1,50],[4,'f',0,1,150],[6,'m',0,1,230],[7,'m',1,2,120],[8,'m',1,2,180],[9,'f',0,2,250]],
+    fam:[[[1,2],[3,4]],[[4,6],[7,8,9]]]
+  },
+  ad:{
+    ppl:[
+      [1,'m',1,0,110],
+      [2,'f',0,0,190],
+      [3,'m',1,1,60],
+      [4,'f',1,1,120],
+      [5,'m',0,1,180],
+      [6,'f',0,1,240]
+    ],
+    fam:[[[1,2],[3,4,5,6]]]
+  },
+  xd:{
+    ppl:[[1,'m',1,0,100],[2,'f',0,0,180],[3,'f',1,1,60],[4,'f',1,1,140],[6,'m',0,1,220],[7,'f',1,2,150],[8,'m',1,2,230]],
+    fam:[[[1,2],[3,4]],[[4,6],[7,8]]]
+  },
+  y:{
+    ppl:[[1,'m',1,0,100],[2,'f',0,0,180],[4,'f',0,1,50],[3,'m',1,1,140],[6,'f',0,1,220],[7,'m',1,2,120],[8,'m',1,2,180],[9,'f',0,2,250]],
+    fam:[[[1,2],[4,3]],[[3,6],[7,8,9]]]
+  },
+  chron:{
+    ppl:[[1,'m',1,0,130],[2,'f',0,0,190],[3,'m',1,0,290],[4,'f',0,1,40],[5,'m',1,1,100],[6,'f',0,1,160],[7,'f',1,1,220],[8,'m',1,1,280],[9,'m',0,2,40],[10,'f',0,2,100],[11,'m',1,2,220],[12,'f',0,2,280]],
+    fam:[[[1,2],[5,6,7]],[[4,5],[9,10]],[[7,8],[11,12]]]
+  },
+  rep:{
+    ppl:[[1,'m',1,0,130],[2,'f',0,0,190],[3,'m',0,1,40],[4,'f',0,1,100],[5,'m',0,1,220],[6,'f',0,1,280],[7,'f',0,2,40],[8,'m',0,2,100],[9,'f',0,2,160],[10,'m',1,2,200],[11,'f',0,2,240],[12,'m',0,2,280],[13,'f',1,2,320],[14,'f',1,3,70],[15,'m',0,3,110],[16,'f',1,3,150],[17,'m',1,3,190],[18,'f',0,3,230],[19,'m',0,3,270],[20,'m',1,3,310]],
+    fam:[[[1,2],[4,5]],[[3,4],[7,8]],[[5,6],[9,10,11,13]],[[8,9],[14,15,16,17]],[[11,12],[18,19,20]]]
+  },
+  dmd:{
+    ppl:[['I-1','m',0,0,130],['I-2','f',0,0,190],['II-1','m',1,1,40],['II-2','f',0,1,110],['II-3','f',0,1,180],['II-4','m',0,1,250],['III-1','m',0,2,140],['III-2','f',0,2,190],['III-3','f',0,2,240],['III-4','m',1,2,290]],
+    fam:[[["I-1","I-2"],["II-1","II-2","II-3"]],[["II-3","II-4"],["III-1","III-2","III-3","III-4"]]]
+  }
+};
+
+function ped(k){
+  const P=PED[k],by={};
+  P.ppl.forEach(p=>by[p[0]]=p);
+  const Y=g=>40+g*100,S=13;
+  let s='';
+  P.fam.forEach(([par,ch])=>{
+    const a=by[par[0]],b=by[par[1]],y=Y(a[3]),mid=(a[4]+b[4])/2;
+    s+=`<line x1="${Math.min(a[4],b[4])+S}" x2="${Math.max(a[4],b[4])-S}" y1="${y}" y2="${y}" stroke="currentColor" stroke-width="2"/>`;
+    const xs=ch.map(c=>by[c][4]).concat(mid);
+    s+=`<line x1="${mid}" x2="${mid}" y1="${y}" y2="${y+50}" stroke="currentColor" stroke-width="2"/>`;
+    s+=`<line x1="${Math.min(...xs)}" x2="${Math.max(...xs)}" y1="${y+50}" y2="${y+50}" stroke="currentColor" stroke-width="2"/>`;
+    ch.forEach(c=>s+=`<line x1="${by[c][4]}" x2="${by[c][4]}" y1="${y+50}" y2="${y+100-S}" stroke="currentColor" stroke-width="2"/>`);
+  });
+  P.ppl.forEach(([id,sx,aff,g,x])=>{
+    const y=Y(g),fill=aff?'#d64541':'#fff';
+    s+=sx==='m'
+      ?`<rect x="${x-S}" y="${y-S}" width="${2*S}" height="${2*S}" fill="${fill}" stroke="#10262e" stroke-width="2"/>`
+      :`<circle cx="${x}" cy="${y}" r="${S}" fill="${fill}" stroke="#10262e" stroke-width="2"/>`;
+    s+=`<text x="${x}" y="${y+S+15}" text-anchor="middle">${id}</text>`;
+  });
+  const roman=['I','II','III','IV'],maxGen=Math.max(...P.ppl.map(p=>p[3]));
+  for(let g=0;g<=maxGen;g++)s+=`<text x="6" y="${Y(g)+4}" font-weight="700">${roman[g]}</text>`;
+  const width=Math.max(...P.ppl.map(p=>p[4]))+30;
+  return `<svg viewBox="0 0 ${width} ${maxGen*100+100}" width="${Math.max(width*1.2,300)}" role="img" aria-label="Stammbaum">${s}</svg>`;
+}
+
+function karyogram(){
+  let s=`<svg class="karyo" viewBox="0 0 720 330" role="img" aria-label="Schematisches Karyogramm mit 22 Autosomenpaaren und einem Gonosomenpaar"><rect x="0" y="0" width="720" height="330" rx="10" fill="var(--card)"/>`;
+  for(let n=1;n<=23;n++){
+    const col=(n-1)%6,row=Math.floor((n-1)/6),x=25+col*116,y=28+row*72;
+    const h=Math.max(24,48-(n-1)*.8),color=n===23?'#b7791f':'#0b6e7f';
+    const chr=(cx,cy,height,offset)=>`<path d="M ${cx+offset-5} ${cy-height/2} L ${cx+offset+4} ${cy-5} L ${cx+offset-4} ${cy+5} L ${cx+offset+5} ${cy+height/2} M ${cx+offset+5} ${cy-height/2} L ${cx+offset-4} ${cy-5} L ${cx+offset+4} ${cy+5} L ${cx+offset-5} ${cy+height/2}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s+=`<text x="${x+25}" y="${y}" text-anchor="middle" font-weight="700">${n}</text>`;
+    s+=chr(x+48,y+24,h,-7)+chr(x+48,y+24,n===23?40:h-2,7);
+  }
+  s+=`<text x="25" y="318">Paare 1–22: Autosomen</text><text x="493" y="318">Paar 23: Gonosomen</text></svg>`;
+  return s;
+}
+
+function shuffledTermOptions(){
+  const opts=TERMS.map((t,i)=>({text:t[1],value:i}));
+  for(let i=opts.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [opts[i],opts[j]]=[opts[j],opts[i]];
+  }
+  return `<option value="">Erklärung auswählen …</option>`+opts.map(o=>`<option value="${o.value}">${o.text}</option>`).join('');
+}
+
+const HYP=[['ad','autosomal-dominant'],['ar','autosomal-rezessiv'],['xd','X-chromosomal-dominant'],['xr','X-chromosomal-rezessiv'],['y','Y-chromosomal']];
+const RS=[
+  ['r1','Gesunde Eltern haben ein betroffenes Kind.'],
+  ['r2','Eine betroffene Tochter hat einen gesunden Vater.'],
+  ['r3','Eine betroffene Frau hat kein Y-Chromosom.'],
+  ['r4','Ein betroffener Sohn hat einen gesunden Vater.']
+];
+const KEY={
+  brandt:{ad:['r1'],ar:null,xd:['r1'],xr:['r2'],y:['r3','r4']},
+  sommer:{ad:['r1'],ar:null,xd:['r1'],xr:null,y:['r4']},
+  dmd:{ad:['r1'],ar:null,xd:['r1'],xr:null,y:['r4']}
+};
+
+const state=(()=>{
+  try{return JSON.parse(localStorage.getItem('sd_v3')||'{}')}
+  catch(e){return {}}
+})();
+state.done=Array.isArray(state.done)?state.done:[];
+state.cur=Number.isInteger(state.cur)?state.cur:0;
+
+function save(){
+  try{localStorage.setItem('sd_v3',JSON.stringify(state))}
+  catch(e){}
+}
+function mark(i){
+  if(!state.done.includes(i)){
+    state.done.push(i);
+    save();
+    drawNav();
+  }
+}
+function chkTerms(){
+  let bad=0;
+  document.querySelectorAll('#terms select').forEach(x=>{if(x.value!==x.dataset.k)bad++});
+  const f=document.getElementById('termsfb');
+  if(bad){
+    f.className='fb no';
+    f.textContent=`Noch ${bad} Zuordnung(en) falsch oder offen.`;
+  }else{
+    f.className='fb ok';
+    f.textContent='Alles richtig! Die Fachbegriffe sind zugeordnet.';
+    mark(0);
+  }
+}
+function chkKaryo(){
+  const a=document.getElementById('ka').value,g=document.getElementById('kg').value,c=document.getElementById('kc').value,f=document.getElementById('kfb');
+  if(a==='22'&&g==='1'&&c==='46'){
+    f.className='fb ok';
+    f.textContent='Richtig! 22 Autosomenpaare und 1 Gonosomenpaar ergeben zusammen 46 Chromosomen.';
+    mark(1);
+  }else{
+    f.className='fb no';
+    f.textContent='Noch nicht ganz. Zähle die Paare 1–22 als Autosomen und das 23. Paar als Gonosomen.';
+  }
+}
+
+const MC={};
+function mc(id,q,opts,correct,ex){
+  MC[id]={correct,ex};
+  return `<div class="rule" data-mc="${id}"><div>${q}</div>${opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}<div class="fb"></div></div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.opt');
+  if(!b)return;
+  const box=b.closest('[data-mc]');
+  if(!box)return;
+  const m=MC[box.dataset.mc];
+  if(!m)return;
+  const right=Number(b.dataset.i)===m.correct;
+  box.querySelectorAll('.opt').forEach(x=>x.classList.remove('ok','no'));
+  b.classList.add(right?'ok':'no');
+  const f=box.querySelector('.fb');
+  f.className='fb '+(right?'ok':'no');
+  f.textContent=right?'Richtig. '+m.ex:'Noch nicht. Lies den Hinweis noch einmal und versuche es erneut.';
+  if(right)box.dataset.solved='1';
+});
+
+function caseHyp(k,title,intro){
+  return `<h2>${title}</h2>${intro}<div class="row">${ped(k)}</div>
+  <div class="task"><h3>Prüfe die fünf Hypothesen</h3>
+  ${HYP.map(([h,n])=>`<div class="hyp" data-k="${k}" data-h="${h}"><b>${n}</b><div class="row">
+    <select class="ex"><option value="">Entscheidung …</option><option value="no">nicht ausgeschlossen</option><option value="yes">ausgeschlossen</option></select>
+    <select class="rs"><option value="">Begründung …</option>${RS.map(r=>`<option value="${r[0]}">${r[1]}</option>`).join('')}</select>
+  </div></div>`).join('')}
+  <button class="b main" onclick="chkHyp('${k}')">Prüfen</button><div class="fb" id="hfb-${k}"></div></div>`;
+}
+function chkHyp(k){
+  const errors=[];
+  document.querySelectorAll(`.hyp[data-k="${k}"]`).forEach(d=>{
+    const h=d.dataset.h,ex=d.querySelector('.ex').value,rs=d.querySelector('.rs').value,key=KEY[k][h],name=HYP.find(x=>x[0]===h)[1];
+    if(!ex){errors.push(name+': Entscheidung fehlt.');return}
+    if(key===null){
+      if(ex!=='no')errors.push(name+': Hier gibt es keinen sicheren Ausschluss.');
+    }else if(ex!=='yes'){
+      errors.push(name+': Diese Hypothese ist durch einen Beleg ausgeschlossen.');
+    }else if(!key.includes(rs)){
+      errors.push(name+': Wähle einen passenden Beleg.');
+    }
+  });
+  const f=document.getElementById('hfb-'+k);
+  if(errors.length){
+    f.className='fb no';
+    f.innerHTML=errors.join('<br>');
+  }else{
+    f.className='fb ok';
+    f.textContent=k==='brandt'?'Richtig: Nur autosomal-rezessiv bleibt übrig.':'Richtig: Autosomal-rezessiv und X-rezessiv bleiben möglich.';
+    if(k==='brandt')mark(4);
+    if(k==='sommer'){
+      const extra=document.getElementById('sommer-extra');
+      if(extra)extra.style.display='block';
+    }
+  }
+}
+function chkGeno(){
+  const ans={1:'Aa',2:'Aa',3:'aa',4:'Aa',6:'Aa',7:'aa',8:'AA oder Aa'},bad=[];
+  document.querySelectorAll('#geno select').forEach(s=>{if(s.value!==ans[s.dataset.p])bad.push(s.dataset.p)});
+  const f=document.getElementById('gfb');
+  if(bad.length){
+    f.className='fb no';
+    f.textContent='Noch falsch oder offen bei Person(en): '+bad.join(', ')+'.';
+  }else{
+    f.className='fb ok';
+    f.textContent='Richtig! Person 8 kann AA oder Aa sein; die übrigen Genotypen sind festgelegt.';
+    mark(5);
+  }
+}
+function pun(){
+  const m=document.getElementById('pm')?.value,f=document.getElementById('pf')?.value,out=document.getElementById('pun');
+  if(!m||!f||!out)return;
+  let vals=[];
+  for(const a of m)for(const b of f)vals.push([a,b].sort().join(''));
+  vals=vals.map(x=>x==='aA'?'Aa':x);
+  out.innerHTML=`<table class="pun"><tr><td></td><td>${f[0]}</td><td>${f[1]}</td></tr><tr><td>${m[0]}</td><td>${vals[0]}</td><td>${vals[1]}</td></tr><tr><td>${m[1]}</td><td>${vals[2]}</td><td>${vals[3]}</td></tr></table><div>Anteil aa (Merkmal): <b>${vals.filter(x=>x==='aa').length*25} %</b></div>`;
+}
+function checkRepairSquare(){
+  const expected=['AA','Aa','Aa','aa'];
+  const cells=[...document.querySelectorAll('#repair-square select')].map(s=>s.value);
+  const risk=document.getElementById('repair-risk').value.trim().replace(/\s/g,'').replace(',','.').toLowerCase();
+  const squareCorrect=cells.every((v,i)=>v===expected[i]);
+  const riskCorrect=['1/4','0.25','25','25%'].includes(risk);
+  const f=document.getElementById('repair-fb');
+
+  if(squareCorrect&&riskCorrect){
+    f.className='fb ok';
+    f.innerHTML='Richtig! Person 8 und Person 9 sind beide heterozygot (Aa). Das Kreuzungsquadrat ergibt AA, Aa, Aa und aa. Damit beträgt die Wahrscheinlichkeit für ein erkranktes Kind <b>1/4 beziehungsweise 25 %</b>.';
+    mark(7);
+  }else{
+    f.className='fb no';
+    f.textContent='Noch nicht ganz. Prüfe das Kreuzungsquadrat für Aa × Aa. Ein Kind erkrankt nur, wenn es von beiden Eltern das Allel a erbt.';
+  }
+}
+
+const steps=[
+  {t:'1 Begriffe',r:()=>`
+    <h2>Willkommen im Institut für Humangenetik</h2>
+    <div class="story"><b>Der Fall der Familie mit dem DNA-Reparaturdefekt:</b> Im Institut für Humangenetik untersucht Dr. Nova Keller einen Stammbaum, in dem mehrere Familienmitglieder an einem seltenen DNA-Reparaturdefekt erkrankt sind. Die Erkrankung tritt nicht in jeder Generation auf, und es gibt gesunde Eltern mit erkrankten Kindern. Das könnte zu einem autosomal-rezessiven Erbgang passen – aber reicht das schon als Beweis?</div>
+    <div class="story"><b>Dein Auftrag:</b> Begleite Dr. Keller durch die Untersuchung. Finde heraus, welche Erbgänge zu den Beobachtungen passen und welche sich sicher ausschließen lassen. Zum Schluss untersuchst du Person 8 und Person 9: Beide sind gesund, haben aber betroffene Kinder. Was sagt das über ihre Genotypen aus – und wie groß ist das Erkrankungsrisiko für ein weiteres gemeinsames Kind? Am Ende kehrst du zu dieser Familie zurück und begründest deine Antwort mit dem Stammbaum und einem Kreuzungsquadrat.</div>
+    <div class="info"><b>Dein Lernpfad</b><ol><li>Fachbegriffe zuordnen</li><li>Stammbäume und Chromosomen lesen</li><li>Erbgänge vergleichen</li><li>Hypothesen mit Belegen prüfen</li><li>Genotypen bestimmen und Risiken berechnen</li></ol></div>
+    <div class="task" id="terms"><h3>Startaufgabe: Mendel-Begriffe zuordnen</h3><p>Ordne jedem Begriff die passende Erklärung zu. Die Antwortmöglichkeiten sind gemischt.</p>
+    ${TERMS.map((term,i)=>`<div class="rule"><b>${term[0]}</b><br><select data-k="${i}">${shuffledTermOptions()}</select></div>`).join('')}
+    <button class="b main" onclick="chkTerms()">Zuordnungen prüfen</button><div class="fb" id="termsfb"></div></div>
+    <div class="info"><b>Beleg oder Hinweis?</b><br><b>Beleg:</b> Eine Beobachtung schließt eine Erbgangshypothese sicher aus.<br><b>Hinweis:</b> Eine Beobachtung macht eine Hypothese wahrscheinlicher, beweist sie aber nicht.</div>`
+  },
+
+  {t:'2 Symbole & Chromosomen',r:()=>`
+    <h2>Station 1: Stammbäume und Chromosomen lesen</h2>
+    <div class="info"><b>Stammbaum-Symbole</b><br>Quadrat = Mann · Kreis = Frau · ausgefüllt = Merkmalsträger · leer = zeigt das Merkmal nicht. Waagerechte Linien verbinden Eltern, senkrechte Linien führen zu den Kindern.</div>
+    <div class="task"><h3>Aufgabe: Lies den Stammbaum</h3><div class="row">${ped('brandt')}</div>
+    ${mc('q1','Wer sind die Eltern von Person 7?',['1 und 2','4 und 6','3 und 4'],1,'Die Linie führt von Person 4 und 6 zu ihren Kindern 7 und 8.')}
+    ${mc('q2','Wie viele Personen zeigen das Merkmal?',['1','2','3'],1,'Betroffen sind Person 3 und Person 7.')}</div>
+    <h3>Autosomen und Gonosomen</h3>
+    <div class="story"><b>Dr. Keller:</b> „Der Mensch besitzt normalerweise 46 Chromosomen, also 23 Paare.“</div>
+    <div class="info"><b>Autosomen</b> sind die 22 Chromosomenpaare, die nicht die Geschlechtschromosomen sind. Sie enthalten Gene für viele unterschiedliche Merkmale.</div>
+    <div class="info"><b>Gonosomen</b> sind die Geschlechtschromosomen, also das 23. Paar. Typischerweise haben Frauen zwei X-Chromosomen (XX), Männer ein X- und ein Y-Chromosom (XY). Gene auf X oder Y können geschlechtsgebundene Erbgänge verursachen.</div>
+    <div class="info"><b>Konduktor und Anlageträger</b><br>Als <b>Konduktor</b> bezeichnet man in der Genetik eine Person, die ein krankheitsassoziiertes Allel trägt, aber das entsprechende phänotypische Merkmal nicht aufweist. Der Begriff wird meist bei <b>X-chromosomal-rezessiven Erbgängen</b> verwendet. Bei <b>autosomal-rezessiven Erbgängen</b> ist häufiger die Bezeichnung <b>Anlageträger</b> gebräuchlich.<br><br><b>Siehe auch:</b> Merkmalsträger.</div>
+    <div class="task"><h3>Ein menschliches Karyogramm</h3><p>Die Chromosomen sind paarweise geordnet: Paare 1 bis 22 sind Autosomen; das 23. Paar sind die Gonosomen.</p>
+    <div class="karyo-wrap">${karyogram()}</div>
+    <div class="caption">Schematische Darstellung eines typischen Karyogramms. Die Chromosomenformen sind vereinfacht; das 23. Paar ist beispielhaft als X- und Y-Chromosom dargestellt.</div>
+    <div class="rule"><b>Merke:</b> 22 Autosomenpaare + 1 Gonosomenpaar = 23 Paare beziehungsweise 46 Chromosomen.</div>
+    <h3>Kleine Aufgabe</h3><p>Ergänze die Zahlen zum Karyogramm.</p>
+    <div class="row">Autosomenpaare: <select id="ka"><option value="">auswählen</option><option>1</option><option>22</option><option>23</option></select>
+    Gonosomenpaare: <select id="kg"><option value="">auswählen</option><option>1</option><option>2</option><option>22</option></select>
+    Chromosomen insgesamt: <select id="kc"><option value="">auswählen</option><option>23</option><option>44</option><option>46</option></select></div>
+    <button class="b main" onclick="chkKaryo()">Antwort prüfen</button><div class="fb" id="kfb"></div></div>`
+  },
+
+  {t:'3 Erbgänge',r:()=>`
+    <h2>Station 2: Fünf Erbgänge vergleichen</h2>
+    <div class="info"><b>Autosomal</b> bedeutet: Das Gen liegt auf einem Autosom. <b>Gonosomal</b> bedeutet: Das Gen liegt auf einem Geschlechtschromosom, meist auf X oder Y.</div>
+
+    <div class="task"><h3>Autosomal-dominant</h3><p>Das Merkmal tritt häufig in jeder Generation auf. Beide Geschlechter können betroffen sein; Betroffene haben meist einen betroffenen Elternteil.</p><div class="row">${ped('ad')}</div>
+    ${mc('eg0','Welche Beobachtung passt besonders gut?',['Das Merkmal tritt häufig in jeder Generation auf und betrifft beide Geschlechter.','Gesunde Eltern haben ein betroffenes Kind.','Ein betroffener Vater gibt sein X-Chromosom an alle Töchter weiter.'],0,'Das passt zu autosomal-dominant: Beide Geschlechter können betroffen sein, und das Merkmal zeigt sich oft in jeder Generation.')}</div>
+
+    <div class="task"><h3>Autosomal-rezessiv</h3><p>Gesunde Eltern können ein betroffenes Kind haben, wenn beide das rezessive Allel tragen. Das Merkmal kann Generationen überspringen.</p><div class="row">${ped('brandt')}</div>
+    ${mc('eg1','Welche Beobachtung passt besonders gut?',['Das Merkmal tritt häufig in jeder Generation auf.','Gesunde Eltern haben ein betroffenes Kind.','Ein betroffener Vater gibt sein X-Chromosom an alle Töchter weiter.'],1,'Gesunde Eltern können Überträger sein und gemeinsam ein betroffenes Kind bekommen.')}</div>
+
+    <div class="task"><h3>X-chromosomal-dominant</h3><p>Ein betroffener Vater gibt sein X-Chromosom an alle Töchter, aber an keinen Sohn weiter.</p><div class="row">${ped('xd')}</div>
+    ${mc('eg2','Welche Beobachtung passt besonders gut?',['Das Merkmal ist nur bei Männern zu sehen.','Gesunde Eltern haben ein betroffenes Kind.','Ein betroffener Vater gibt das Merkmal an alle Töchter, aber an keinen Sohn weiter.'],2,'Töchter erhalten das X-Chromosom ihres Vaters; Söhne erhalten von ihm das Y-Chromosom.')}</div>
+
+    <div class="task"><h3>X-chromosomal-rezessiv</h3><p>Männer sind häufiger betroffen, weil sie nur ein X-Chromosom besitzen. Eine gesunde Konduktorin kann das rezessive Allel an einen Sohn weitergeben. Erhält der Sohn dieses X, zeigt er das Merkmal meist, da er kein zweites X-Chromosom mit einer gesunden Genvariante besitzt.</p><div class="row">${ped('sommer')}</div>
+    ${mc('eg3','Welche Beobachtung passt besonders gut?',['Ein betroffener Vater gibt das Merkmal an alle seine Söhne weiter.','Eine gesunde Konduktorin kann betroffene Söhne haben.','Alle Töchter eines betroffenen Vaters sind selbst betroffen.'],1,'Eine Konduktorin trägt das rezessive Allel, zeigt das Merkmal meist aber nicht. Gibt sie dieses X an einen Sohn weiter, kann er betroffen sein.')}</div>
+
+    <div class="task"><h3>Y-chromosomal</h3><p>Das Merkmal tritt nur bei Männern auf und wird vom Vater an seine Söhne weitergegeben.</p><div class="row">${ped('y')}</div>
+    ${mc('eg4','Welche Beobachtung passt besonders gut?',['Ein betroffener Vater gibt das Merkmal an seine Söhne weiter, nicht an seine Töchter.','Gesunde Eltern haben ein betroffenes Kind.','Betroffene Väter geben das Merkmal an alle Töchter weiter.'],0,'Das Y-Chromosom wird vom Vater an seine Söhne weitergegeben.')}</div>
+    <div class="info"><b>Wichtig:</b> Ein kleiner Stammbaum liefert oft nur Hinweise. Ein Erbgang ist erst dann sicher ausgeschlossen, wenn eine Beobachtung logisch nicht zu ihm passen kann.</div>`
+  },
+
+  {t:'4 Algorithmus',r:()=>`
+    <h2>Station 3: Der Analyse-Algorithmus</h2>
+    <div class="story"><b>Dr. Keller:</b> „Stelle zuerst alle fünf Hypothesen auf. Prüfe dann jede einzeln und schließe nur mit sicheren Belegen aus.“</div>
+    <div class="rule beleg"><b>B1:</b> Gesunde Eltern mit betroffenem Kind schließen dominante Erbgänge im einfachen Modell aus.</div>
+    <div class="rule beleg"><b>B2:</b> Eine betroffene Tochter mit gesundem Vater schließt X-rezessiv aus.</div>
+    <div class="rule beleg"><b>B3:</b> Eine betroffene Frau schließt Y-chromosomal aus.</div>
+    <div class="rule beleg"><b>B4:</b> Ein betroffener Sohn mit gesundem Vater spricht gegen Y-chromosomal.</div>
+    <div class="rule beleg"><b>B5:</b> Ein betroffener Vater mit gesunder Tochter schließt X-dominant aus.</div>
+    <div class="rule hinw"><b>Hinweis:</b> Sind fast nur Männer betroffen, spricht das für X-rezessiv. Es beweist den Erbgang aber nicht und schließt autosomal-rezessiv nicht aus.</div>
+    ${mc('alg1','Gesunde Eltern haben ein betroffenes Kind. Ist das ein Beleg gegen dominante Erbgänge oder nur ein Hinweis?',['Beleg','Nur ein Hinweis'],0,'Ein dominantes Merkmal müsste bei mindestens einem Elternteil sichtbar sein.')}
+    ${mc('alg2','In einer kleinen Familie sind fast nur Männer betroffen. Ist das ein sicherer Beleg für X-rezessiv?',['Ja','Nein, es ist nur ein Hinweis'],1,'Autosomal-rezessiv bleibt ebenfalls möglich.')}`
+  },
+
+  {t:'5 Fall Brandt',r:()=>caseHyp('brandt','Station 4: Fall Brandt – Hypothesen prüfen',`<div class="story"><b>Dr. Keller:</b> „Prüfe für jede Hypothese, ob sie ausgeschlossen werden kann. Bei einem Ausschluss wählst du den passenden Beleg.“</div>`)},
+
+  {t:'6 Genotypen',r:()=>`
+    <h2>Station 5: Genotypen und Risiko</h2>
+    <div class="info">Beim autosomal-rezessiven Erbgang sind Betroffene <b>aa</b>. Gesunde Überträger sind <b>Aa</b>. Eine gesunde Person kann auch <b>AA</b> sein.</div>
+    <div class="task"><h3>Genotypen bestimmen</h3><div class="row">${ped('brandt')}</div>
+    <div id="geno">${[1,2,3,4,6,7,8].map(i=>`<div class="row">Person ${i}: <select data-p="${i}"><option value="">wählen</option><option>AA</option><option>Aa</option><option>aa</option><option>AA oder Aa</option></select></div>`).join('')}</div>
+    <button class="b main" onclick="chkGeno()">Prüfen</button><div class="fb" id="gfb"></div></div>
+    <div class="task"><h3>Kombinationsquadrat</h3><p>Personen 4 und 6 sind beide Überträger. Stelle ihre Genotypen ein:</p>
+    <div class="row">Person 4: <select id="pm" onchange="pun()"><option>AA</option><option selected>Aa</option><option>aa</option></select>
+    Person 6: <select id="pf" onchange="pun()"><option>AA</option><option selected>Aa</option><option>aa</option></select></div><div id="pun"></div></div>`,
+    after:()=>pun()
+  },
+
+  {t:'7 Familienchronik',r:()=>`
+    <h2>Station 6: Familienchronik</h2>
+    <div class="info"><b>Familie:</b> Vater 1 ist betroffen, Mutter 2 gesund. Ihre Kinder sind der betroffene Sohn 5, die gesunde Tochter 6 und die betroffene Tochter 7. Person 4 und Person 5 haben die gesunden Kinder 9 und 10. Tochter 7 und ihr betroffener Mann 8 haben einen betroffenen Sohn 11 und eine gesunde Tochter 12.</div>
+    <div class="task"><h3>Stammbaum ansehen</h3><p>Zeichne die Familie zunächst selbst auf Papier. Danach kannst du den Stammbaum vergleichen.</p>
+    <button class="b" onclick="document.getElementById('chron-sol').style.display='block';this.remove()">Lösung einblenden</button>
+    <div id="chron-sol" style="display:none">${ped('chron')}</div></div>
+    ${mc('fam1','Welcher Erbgang passt zu betroffenen Eltern mit einer gesunden Tochter?',['Autosomal-rezessiv','Autosomal-dominant','Y-chromosomal'],1,'Zwei betroffene Eltern können bei einem rezessiven Erbgang keine gesunde Tochter haben.')}
+    ${mc('fam2','Kann eine gesunde Tochter bei autosomal-dominantem Erbgang das Merkmal zeigen?',['Nein, nicht im einfachen Modell.','Ja, sicher.'],0,'Bei einem dominanten Erbgang zeigt sich das Allel normalerweise auch im Phänotyp.')}`
+  },
+
+  {t:'8 Prüfungsaufgaben',r:()=>`
+    <h2>Station 7: Prüfungsaufgaben</h2>
+    <h3>DNA-Reparaturdefekt</h3><div class="row">${ped('rep')}</div>
+    ${mc('rep1','Gesunde Eltern haben betroffene Kinder. Welcher Erbgang passt am ehesten?',['Autosomal-rezessiv','Autosomal-dominant','Y-chromosomal'],0,'Gesunde Eltern können Überträger eines rezessiven Allels sein.')}
+    ${mc('rep2','Warum kann Verwandtschaft bei einem rezessiven Merkmal eine Rolle spielen?',['Verwandte tragen eher dasselbe seltene Allel.','Rezessive Allele werden bei Verwandten dominant.','Verwandte haben immer mehr Mutationen.'],0,'Verwandte können ein Allel von gemeinsamen Vorfahren geerbt haben.')}
+
+    <div class="task">
+      <h3>Eigene Aufgabe: Risiko für ein weiteres Kind von Person 8 und 9</h3>
+      <p>Im Stammbaum haben Person 8 und Person 9 bereits betroffene Kinder. Gehe von einem autosomal-rezessiven Erbgang aus. Da beide Eltern gesund sind und betroffene Kinder haben, müssen beide heterozygot sein: <b>Aa × Aa</b>.</p>
+      <p><b>Teil A:</b> Zeichne das Kreuzungsquadrat. Trage die möglichen Genotypen der Kinder ein. Verwende die Spalten für die Keimzellen von Person 9 und die Zeilen für die Keimzellen von Person 8.</p>
+
+      <div class="square-grid" id="repair-square">
+        <div></div>
+        <div><b>Keimzelle von Person 9: A</b></div>
+        <div><b>Keimzelle von Person 9: a</b></div>
+        <div><b>Keimzelle von Person 8: A</b></div>
+        <div><select aria-label="Kästchen oben links"><option value="">?</option><option>AA</option><option>Aa</option><option>aa</option></select></div>
+        <div><select aria-label="Kästchen oben rechts"><option value="">?</option><option>AA</option><option>Aa</option><option>aa</option></select></div>
+        <div><b>Keimzelle von Person 8: a</b></div>
+        <div><select aria-label="Kästchen unten links"><option value="">?</option><option>AA</option><option>Aa</option><option>aa</option></select></div>
+        <div><select aria-label="Kästchen unten rechts"><option value="">?</option><option>AA</option><option>Aa</option><option>aa</option></select></div>
+      </div>
+
+      <p><b>Teil B:</b> Wie groß ist die Wahrscheinlichkeit, dass ein weiteres gemeinsames Kind von Person 8 und 9 erkrankt? Gib das Ergebnis als Bruch oder Prozentzahl ein.</p>
+      <label for="repair-risk">Erkrankungswahrscheinlichkeit: </label>
+      <input id="repair-risk" type="text" placeholder="z. B. 1/4 oder 25 %">
+      <button class="b main" onclick="checkRepairSquare()">Lösung prüfen</button>
+      <div class="fb" id="repair-fb"></div>
+      <div class="info"><b>Denkhilfe:</b> Person 8 und Person 9 haben bereits betroffene Kinder. Bei einem autosomal-rezessiven Erbgang müssen beide daher Anlageträger:innen sein. Wenn beide heterozygot sind, ist ein Kind betroffen, wenn es von beiden das Allel <b>a</b> erbt.</div>
+    </div>
+
+    <h3>Duchenne-Muskeldystrophie</h3><div class="row">${ped('dmd')}</div>
+    <div class="task">
+      ${mc('dmd1','Im Stammbaum sind vor allem Männer betroffen. Was darf man daraus schließen?',['X-rezessiv ist ein möglicher Hinweis, aber nicht bewiesen.','X-rezessiv ist dadurch sicher bewiesen.','Es muss Y-chromosomal sein.'],0,'Ein kleiner Stammbaum kann autosomal-rezessiv nicht sicher ausschließen.')}
+      ${mc('dmd2','Ein betroffener Sohn hat einen gesunden Vater. Was spricht dagegen?',['Einen Y-chromosomalen Erbgang.','Einen autosomal-rezessiven Erbgang.','Einen X-chromosomal-rezessiven Erbgang.'],0,'Ein Sohn erhält sein Y-Chromosom vom Vater. Ist der Vater gesund, spricht das gegen einen Y-chromosomalen Erbgang.')}
+    </div>`
+  },
+
+  {t:'9 Fall Sommer',r:()=>caseHyp('sommer','Station 8: Fall Sommer – Abschlussgutachten',`<div class="story"><b>Dr. Keller:</b> „Hier sind nur Männer betroffen. Entscheide sorgfältig: Ist X-rezessiv bewiesen oder nur wahrscheinlich?“</div>`)+`
+    <div class="task" id="sommer-extra" style="display:none"><h3>Abschlussfrage</h3>
+    ${mc('som1','Welche Aussage ist am besten begründet?',['X-rezessiv ist sicher bewiesen.','X-rezessiv ist wahrscheinlich; autosomal-rezessiv lässt sich nicht sicher ausschließen.','Der Erbgang ist autosomal-dominant.'],1,'Nur Männer betroffen ist ein Hinweis, aber kein Beweis.')}</div>`
+  },
+
+  {t:'10 Analyse-Check',r:()=>`
+    <h2>Abschluss: Was du bei der Stammbaumanalyse können solltest</h2>
+    <div class="story"><b>Dr. Keller:</b> „Eine sorgfältige Analyse verbindet Genotypen, Phänotypen und Beobachtungen im Stammbaum. Prüfe, was ein Hinweis nahelegt – und was ein Beleg tatsächlich ausschließt.“</div>
+    <div class="task checklist"><h3>Meine Checkliste</h3><p>Setze ein Häkchen, wenn du dir zutraust, die Aufgabe selbstständig zu bearbeiten.</p>
+      <label><input type="checkbox"> Einen Stammbaum lesen und Personen, Geschlechter, Generationen sowie Merkmalsträger erkennen.</label>
+      <label><input type="checkbox"> Einen Stammbaum aus einer Familienbeschreibung zeichnen.</label>
+      <label><input type="checkbox"> Genotypen zuweisen und zwischen sicheren und möglichen Genotypen unterscheiden.</label>
+      <label><input type="checkbox"> Aus einem Genotyp den möglichen Phänotyp ableiten.</label>
+      <label><input type="checkbox"> Hinweise für einen Erbgang erkennen, zum Beispiel Generationenfolge oder Unterschiede zwischen Männern und Frauen.</label>
+      <label><input type="checkbox"> Aus Beobachtungen passende Belege ableiten und damit Erbgänge begründet ausschließen.</label>
+      <label><input type="checkbox"> Ein Kreuzungsquadrat erstellen und die Genotypen möglicher Nachkommen bestimmen.</label>
+      <label><input type="checkbox"> Wahrscheinlichkeiten für bestimmte Genotypen, Phänotypen oder Erkrankungen berechnen.</label>
+    </div>
+    <div class="task">
+      <h3>Der Fall ist gelöst</h3>
+      <p>Zu Beginn hast du die Familie mit dem DNA-Reparaturdefekt kennengelernt. Im Stammbaum haben Person 8 und Person 9 bereits betroffene Kinder. Bei einem autosomal-rezessiven Erbgang müssen deshalb beide heterozygot sein: <b>Aa</b>.</p>
+      <p>Das Kreuzungsquadrat Aa × Aa ergibt für ein weiteres Kind eine Erkrankungswahrscheinlichkeit von <b>1/4, also 25 %</b>. Diese Wahrscheinlichkeit gilt für jede Schwangerschaft einzeln.</p>
+      <p><b>Abschlussfrage:</b> Welche Beobachtungen im Stammbaum sprechen für einen autosomal-rezessiven Erbgang, und weshalb können Person 8 und Person 9 als heterozygot bestimmt werden?</p>
+    </div>
+    <div class="info"><b>Wichtig:</b> Ein Hinweis macht einen Erbgang wahrscheinlicher. Ein Beleg zeigt, dass eine Hypothese nicht zu den beobachteten Familienverhältnissen passt. Begründe deine Schlussfolgerungen immer mit konkreten Personen und Verbindungen im Stammbaum.</div>`
+  }
+];
+
+function drawNav(){
+  document.getElementById('nav').innerHTML=steps.map((s,i)=>
+    `<button class="${i===state.cur?'cur ':''}${state.done.includes(i)?'done':''}" onclick="go(${i})">${s.t}</button>`
+  ).join('');
+}
+function go(i){
+  state.cur=i;
+  save();
+  drawNav();
+  const s=steps[i];
+  document.getElementById('main').innerHTML=s.r()+`<div class="next">
+    ${i>0?`<button class="b" onclick="go(${i-1})">Zurück</button>`:'<span></span>'}
+    ${i<steps.length-1?`<button class="b main" onclick="go(${i+1})">Weiter</button>`:`<button class="b" onclick="if(confirm('Fortschritt zurücksetzen?')){localStorage.removeItem('sd_v3');location.reload()}">Neu starten</button>`}
+  </div>`;
+  if(s.after)s.after();
+  window.scrollTo(0,0);
+}
+go(Math.min(state.cur,steps.length-1));
+</script>
+</body>
+</html>
